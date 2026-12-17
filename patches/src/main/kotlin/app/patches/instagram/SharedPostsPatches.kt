@@ -8,6 +8,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue
 
 private const val EXTENSION_CLASS =
@@ -30,12 +31,11 @@ private fun ClassDef.hasOriginalName(name: String) = fields.any { field ->
 }
 
 /** The grid's tap handler: (View, List items, int position) -> void. */
-private fun ClassDef.tapHandlers() = methods.filter { method ->
-    !AccessFlags.STATIC.isSet(method.accessFlags) &&
-        method.returnType == "V" &&
-        method.parameterTypes.map { it.toString() } ==
+private fun Method.isTapHandler() =
+    !AccessFlags.STATIC.isSet(accessFlags) &&
+        returnType == "V" &&
+        parameterTypes.map { it.toString() } ==
         listOf("Landroid/view/View;", "Ljava/util/List;", "I")
-}
 
 /** The chat details "shared posts and reels" grid: DirectThreadSharedPostsFragment. */
 private fun BytecodePatchContext.sharedPostsFragment(): MutableClass {
@@ -46,7 +46,7 @@ private fun BytecodePatchContext.sharedPostsFragment(): MutableClass {
     // Fallbacks: the name set in <clinit> instead, or the fragment's own log message.
     val candidates = found?.let { listOf(it) }
         ?: (classDefByStrings(SHARED_POSTS_LOG) + classDefByStrings(SHARED_POSTS_FRAGMENT))
-            .filter { it.tapHandlers().size == 1 }
+            .filter { candidate -> candidate.methods.count { it.isTapHandler() } == 1 }
             .distinctBy { it.type }
     val match = candidates.singleOrNull()
         ?: throw PatchException(
@@ -72,7 +72,7 @@ val swipeSharedPostsPatch = bytecodePatch(
     execute {
         val fragment = sharedPostsFragment()
 
-        val onTap = fragment.tapHandlers().singleOrNull()
+        val onTap = fragment.methods.singleOrNull { it.isTapHandler() }
             ?: throw PatchException("Shared posts tap handler was not found")
 
         val registers = onTap.implementation!!.registerCount

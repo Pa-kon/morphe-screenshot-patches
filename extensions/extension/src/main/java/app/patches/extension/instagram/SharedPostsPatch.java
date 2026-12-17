@@ -171,7 +171,7 @@ public final class SharedPostsPatch {
     }
 
     private static String title(Activity activity) {
-        String lang = activity.getResources().getConfiguration().locale.getLanguage();
+        String lang = activity.getResources().getConfiguration().getLocales().get(0).getLanguage();
         return "el".equals(lang) ? "Κοινοποιήσεις" : "Shared";
     }
 
