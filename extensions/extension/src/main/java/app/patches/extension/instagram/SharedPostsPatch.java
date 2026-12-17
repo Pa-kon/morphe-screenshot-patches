@@ -92,7 +92,8 @@ public final class SharedPostsPatch {
             args.putString("ContextualFeedFragment.ARGUMENT_FEED_TITLE", title(activity));
             args.putString("ContextualFeedFragment.ARGUMENT_MODULE_NAME", moduleName(fragment));
             args.putStringArrayList("ContextualFeedFragment.ARGUMENT_MEDIA_ID_LIST", ids);
-            args.putInt("ContextualFeedFragment.ARGUMENT_MEDIA_INITIAL_POSITION", start);
+            // Instagram reads the starting item as its media ID string, not an index.
+            args.putString("ContextualFeedFragment.ARGUMENT_MEDIA_INITIAL_POSITION", ids.get(start));
 
             Class<?> modal = Class.forName(MODAL_ACTIVITY, false, activity.getClassLoader());
             Intent intent = new Intent(activity, modal);
