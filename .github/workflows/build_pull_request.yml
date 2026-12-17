@@ -9,6 +9,9 @@ on:
 jobs:
   release:
     name: Build
+    permissions:
+      contents: read
+      packages: read
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
